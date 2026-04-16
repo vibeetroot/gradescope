@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GradeScope — CGPA Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:       #f5f0e8;
+      --bg2:      #ede7d9;
+      --ink:      #1a1612;
+      --ink2:     #3d342a;
+      --muted:    #8c7b6b;
+      --border:   #d4c9b8;
+      --amber:    #c8600a;
+      --amber-lt: #f5e4d0;
+      --green:    #2d6a4f;
+      --green-lt: #d8ede4;
+      --red:      #9b2335;
+      --red-lt:   #f5dde0;
+      --surf:     #faf7f2;
+      --r:        6px;
+      --ease:     cubic-bezier(.4,0,.2,1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      opacity: .35;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 180px;
+    }
+    .top-rule {
+      position: fixed; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--ink); z-index: 200;
+    }
+    .top-rule-fill {
+      height: 100%;
+      background: var(--amber);
+      transition: width .6s var(--ease);
+      width: 20%;
+    }
+    .step-track {
+      position: fixed; top: 18px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: 0;
+      background: var(--ink); border-radius: 2px;
+      padding: 0; overflow: hidden;
+      z-index: 199; box-shadow: 3px 3px 0 var(--amber);
+    }
+    .step-item {
+      font-size: .6rem; letter-spacing: .14em; text-transform: uppercase;
+      padding: 7px 14px; color: #6b5f52;
+      border-right: 1px solid #2a2218;
+      transition: all .25s; cursor: default;
+      white-space: nowrap;
+    }
+    .step-item:last-child { border-right: none; }
+    .step-item.done    { color: #6b9e85; }
+    .step-item.active  { background: var(--amber); color: #fff; font-weight: 500; }
+    .page {
+      display: none; min-height: 100vh;
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 100px 20px 60px;
+      position: relative; z-index: 1;
+    }
+    .page.active { display: flex; animation: slideUp .38s var(--ease); }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .hero { text-align: center; margin-bottom: 40px; }
+    .kicker {
+      display: inline-block; font-size: .62rem; letter-spacing: .2em;
+      text-transform: uppercase; color: var(--amber);
+      border-bottom: 1px solid var(--amber);
+      padding-bottom: 2px; margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2.6rem, 7vw, 5rem);
+      font-weight: 900; line-height: .95;
+      letter-spacing: -.03em; color: var(--ink);
+    }
+    .hero h1 em { font-style: italic; color: var(--amber); }
+    .hero p {
+      margin-top: 12px; font-size: .72rem; color: var(--muted);
+      letter-spacing: .04em; line-height: 1.7;
+    }
+    .panel {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 32px 36px;
+      width: 100%; max-width: 680px;
+      box-shadow: 4px 4px 0 var(--border);
+      position: relative;
+    }
+    .panel::before {
+      content: '';
+      position: absolute; top: -1px; left: 24px; right: 24px; height: 2px;
+      background: var(--amber);
+    }
+    .panel-label {
+      font-size: .6rem; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 24px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .panel-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .fg { margin-bottom: 20px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media(max-width:580px){ .row2,.row3{ grid-template-columns:1fr; } }
+    label {
+      display: block; font-size: .62rem; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+    }
+    input[type=number], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-bottom: 2px solid var(--ink);
+      border-radius: 0;
+      color: var(--ink);
+      font-family: 'DM Mono', monospace; font-size: .85rem;
+      padding: 10px 12px; outline: none;
+      transition: border-color .18s, box-shadow .18s;
+      appearance: none; -webkit-appearance: none;
+    }
+    input[type=number]:focus, select:focus {
+      border-bottom-color: var(--amber);
+      box-shadow: 0 2px 0 var(--amber);
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 5 5-5' fill='none' stroke='%238c7b6b' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+      padding-right: 34px; cursor: pointer;
+    }
+    select option { background: var(--surf); }
+    hr.div { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+    .mcq-block { margin-bottom: 18px; }
+    .mcq-block label { margin-bottom: 9px; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      font-family: 'DM Mono', monospace; font-size: .72rem;
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all .14s var(--ease);
+      user-select: none;
+      line-height: 1;
+    }
+    .pill:hover { border-color: var(--ink); color: var(--ink); }
+    .pill.sel {
+      background: var(--ink); border-color: var(--ink);
+      color: var(--bg); font-weight: 500;
+      box-shadow: 2px 2px 0 var(--amber);
+    }
+    .note {
+      background: var(--amber-lt); border-left: 3px solid var(--amber);
+      padding: 10px 14px; font-size: .68rem; color: var(--ink2);
+      line-height: 1.65; margin-bottom: 20px; border-radius: 0 2px 2px 0;
+    }
+    .note strong { color: var(--amber); }
+    .sgpa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px,1fr)); gap: 12px; }
+    .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 26px; flex-wrap: wrap; }
+    .btn {
+      font-family: 'DM Mono', monospace; font-size: .72rem;
+      letter-spacing: .1em; text-transform: uppercase;
+      padding: 11px 22px; border: 1px solid var(--ink);
+      border-radius: 0; cursor: pointer;
+      transition: all .16s var(--ease);
+    }
+    .btn-primary { background: var(--ink); color: var(--bg); box-shadow: 3px 3px 0 var(--amber); }
+    .btn-primary:hover { background: var(--amber); border-color: var(--amber); box-shadow: 3px 3px 0 var(--ink); }
+    .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+    .btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+    .btn-predict {
+      background: var(--amber); border-color: var(--amber); color: #fff;
+      font-size: .8rem; padding: 13px 28px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    .btn-predict:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: 4px 4px 0 var(--amber); }
+
+    /* ── Page 4 subjects ─── */
+    #pg4 { justify-content: flex-start; }
+    .subjects-wrap { width: 100%; max-width: 900px; }
+    .scroll-list { display: flex; flex-direction: column; gap: 8px; overflow-y: visible; padding-right: 4px; }
+    .scard {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 0; overflow: hidden;
+      transition: border-color .18s, box-shadow .18s;
+      margin-bottom: 12px;
+    }
+    .scard.is-filled  { border-color: var(--green); box-shadow: 3px 3px 0 var(--green-lt); }
+    .scard.is-sem8    { border-color: var(--amber); }
+    .scard-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; cursor: default; user-select: none;
+      transition: background .12s;
+    }
+    .scard-head:hover { background: var(--bg2); }
+    .scard-left { display: flex; align-items: center; gap: 10px; }
+    .scard-idx {
+      font-size: .6rem; color: var(--muted);
+      background: transparent; border: 1px solid var(--border);
+      padding: 2px 6px; min-width: 26px; text-align: center; letter-spacing: .05em;
+    }
+    .scard-name { font-size: .82rem; font-weight: 500; color: var(--ink2); }
+    .scard-right { display: flex; align-items: center; gap: 8px; }
+    .stag {
+      font-size: .58rem; letter-spacing: .12em; text-transform: uppercase;
+      padding: 2px 8px; border: 1px solid var(--border); color: var(--muted);
+    }
+    .stag.t-filled { border-color: var(--green); color: var(--green); background: var(--green-lt); }
+    .stag.t-sem8   { border-color: var(--amber); color: var(--amber); background: var(--amber-lt); }
+    .scard-body { display: block; padding: 18px; border-top: 1px solid var(--border); }
+    .subj-mcq-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px;
+    }
+    @media(max-width:560px){ .subj-mcq-grid { grid-template-columns: 1fr; } }
+    .skip-hint {
+      margin-top: 12px; font-size: .62rem; color: var(--muted);
+      padding: 8px 12px; border-left: 2px solid var(--border); background: var(--bg);
+    }
+    .sem8-area {
+      margin-top: 16px; background: var(--amber-lt);
+      border: 1px solid rgba(200,96,10,.25); padding: 14px 16px;
+    }
+    .sem8-area > span {
+      display: block; font-size: .62rem; color: var(--amber);
+      letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px;
+    }
+    .grade-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .grade-pill {
+      font-family: 'DM Mono', monospace; font-size: .72rem;
+      padding: 6px 12px; border: 1px solid rgba(200,96,10,.3);
+      background: transparent; color: var(--amber);
+      cursor: pointer; transition: all .14s; border-radius: 2px; user-select: none;
+    }
+    .grade-pill:hover { border-color: var(--amber); }
+    .grade-pill.sel { background: var(--amber); color: #fff; font-weight: 500; box-shadow: 2px 2px 0 var(--ink2); }
+
+    /* ── Page 5 results ─── */
+    #pg5 { justify-content: flex-start; padding-top: 80px; }
+    .results-wrap { width: 100%; max-width: 960px; }
+
+    /* Hero CGPA banner */
+    .cgpa-banner {
+      background: var(--ink);
+      padding: 40px 48px;
+      margin-bottom: 28px;
+      position: relative; overflow: hidden;
+      display: grid; grid-template-columns: auto 1fr auto; gap: 0 40px; align-items: center;
+    }
+    .cgpa-banner::after {
+      content: 'CGPA';
+      position: absolute; right: -12px; top: -16px;
+      font-family: 'Fraunces', serif; font-size: 10rem; font-weight: 900;
+      color: rgba(255,255,255,.04); line-height: 1; pointer-events: none;
+    }
+    .cgpa-big {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(4.5rem, 12vw, 8rem); font-weight: 900;
+      letter-spacing: -.05em; line-height: 1;
+      color: var(--amber);
+    }
+    .cgpa-info .label {
+      font-size: .58rem; letter-spacing: .22em; text-transform: uppercase;
+      color: #6b5f52; margin-bottom: 10px;
+    }
+    .cgpa-info .tagline {
+      font-family: 'Fraunces', serif; font-style: italic;
+      font-size: 1.2rem; color: #d4c9b8; line-height: 1.4;
+    }
+    .cgpa-info .sub {
+      margin-top: 10px; font-size: .68rem; color: #8c7b6b; line-height: 1.6;
+    }
+    /* Model badge */
+    .model-badge {
+      background: rgba(200,96,10,.15); border: 1px solid rgba(200,96,10,.3);
+      padding: 12px 18px; text-align: center;
+    }
+    .model-badge .mb-title { font-size: .55rem; letter-spacing: .18em; color: #8c7b6b; text-transform: uppercase; margin-bottom: 6px; }
+    .model-badge .mb-val { font-family: 'Fraunces', serif; font-size: 1.8rem; color: var(--amber); font-weight: 700; }
+    .model-badge .mb-sub { font-size: .55rem; color: #6b5f52; margin-top: 2px; }
+
+    /* SGPA chips row */
+    .sgpa-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
+    .sgpa-chip {
+      background: var(--surf); border: 1px solid var(--border);
+      padding: 10px 16px; text-align: center; min-width: 82px;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+    .sgpa-chip .cv { display: block; font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 700; color: var(--ink2); }
+    .sgpa-chip .cl { font-size: .55rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+    .sgpa-chip.cur { border-color: var(--amber); box-shadow: 2px 2px 0 var(--amber); }
+    .sgpa-chip.cur .cv { color: var(--amber); }
+
+    /* Grade distribution mini bar chart */
+    .dist-row {
+      background: var(--surf); border: 1px solid var(--border);
+      padding: 20px 24px; margin-bottom: 24px;
+      display: flex; gap: 8px; align-items: flex-end;
+    }
+    .dist-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+    .dist-bar { width: 100%; background: var(--bg2); border-radius: 0; transition: height .4s var(--ease); }
+    .dist-label { font-size: .58rem; color: var(--muted); letter-spacing: .08em; }
+    .dist-count { font-size: .65rem; color: var(--ink2); font-weight: 500; }
+
+    /* Table */
+    .tbl-wrap { background: var(--surf); border: 1px solid var(--border); padding: 20px 24px; box-shadow: none; }
+    .tbl-header-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .tbl-header-row .panel-label { margin-bottom: 0; }
+    .rtable { width: 100%; border-collapse: collapse; }
+    .rtable th {
+      font-size: .58rem; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--muted); text-align: left;
+      padding: 10px 14px; border-bottom: 2px solid var(--ink);
+    }
+    .rtable td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: .8rem; }
+    .rtable tr:last-child td { border-bottom: none; }
+    .rtable tr:hover td { background: var(--bg2); }
+    .rtable .credit-col { text-align: center; }
+    .rtable .mark-col   { font-family: 'Fraunces', serif; font-size: .9rem; color: var(--ink2); }
+
+    .gpill {
+      display: inline-block; font-family: 'DM Mono', monospace;
+      font-size: .68rem; padding: 3px 10px;
+      border: 1px solid currentColor; border-radius: 2px; font-weight: 500;
+    }
+    .gAA { color: #1a7a50; background: #e8f7f0; }
+    .gAB { color: #2d6a4f; background: #d8ede4; }
+    .gBB { color: #1a5c8a; background: #ddeefa; }
+    .gBC { color: #5a3e8a; background: #ede8f7; }
+    .gCC { color: #8a6a10; background: #f7f0d8; }
+    .gCD { color: #c8600a; background: #f5e4d0; }
+    .gDD { color: #8a2020; background: #f5dde0; }
+    .gFP { color: #6b0000; background: #f7e0e0; }
+    .gNA { color: #8c7b6b; background: var(--bg2); }
+
+    .src { font-size: .6rem; letter-spacing: .08em; padding: 2px 8px; border-radius: 2px; }
+    .src-model   { background: #ddeefa; color: #1a5c8a; }
+    .src-default { background: var(--bg2); color: var(--muted); }
+    .src-manual  { background: var(--amber-lt); color: var(--amber); }
+
+    /* Insight cards */
+    .insight-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+    @media(max-width:680px){ .insight-grid { grid-template-columns: 1fr 1fr; } }
+    .icard {
+      background: var(--surf); border: 1px solid var(--border);
+      padding: 16px 18px; position: relative;
+    }
+    .icard::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--border); }
+    .icard.hi::before { background: var(--amber); }
+    .icard .ic-val { font-family: 'Fraunces', serif; font-size: 2rem; font-weight: 700; color: var(--ink2); }
+    .icard .ic-label { font-size: .58rem; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-top: 4px; }
+
+    /* Loader */
+    #loader {
+      display: none; position: fixed; inset: 0;
+      background: rgba(245,240,232,.88); backdrop-filter: blur(8px);
+      z-index: 500; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+    }
+    #loader.on { display: flex; }
+    .spin-ring {
+      width: 48px; height: 48px; border: 2px solid var(--border);
+      border-top-color: var(--amber); border-radius: 50%;
+      animation: spin .7s linear infinite; margin: 0 auto 14px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin-lbl { font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+    .spin-sub { font-family: 'Fraunces', serif; font-style: italic; font-size: 1.1rem; color: var(--ink2); margin-top: 6px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: var(--ink); color: var(--red-lt);
+      border-left: 3px solid var(--red);
+      padding: 12px 22px; font-size: .7rem; letter-spacing: .05em;
+      z-index: 600; transition: transform .3s var(--ease);
+      max-width: 90vw; text-align: center; box-shadow: 4px 4px 0 var(--border);
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    .panel-wide { max-width: 760px; }
+  </style>
+</head>
+<body>
+
+<div class="top-rule"><div class="top-rule-fill" id="progressFill"></div></div>
+<nav class="step-track">
+  <div class="step-item active" id="st1">01 · Profile</div>
+  <div class="step-item"        id="st2">02 · History</div>
+  <div class="step-item"        id="st3">03 · Behaviour</div>
+  <div class="step-item"        id="st4">04 · Subjects</div>
+  <div class="step-item"        id="st5">05 · Results</div>
+</nav>
+
+<div id="loader">
+  <div class="loader-inner">
+    <div class="spin-ring"></div>
+    <div class="spin-lbl">Running 4-model ensemble</div>
+    <div class="spin-sub">Crunching your predictions…</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<!-- ════════════════════
+     PAGE 1 — Profile
+════════════════════ -->
+<div class="page active" id="pg1">
+  <div class="hero">
+    <div class="kicker">ML · RF + GB + ET + Ridge Ensemble</div>
+    <h1>Grade<em>Scope</em></h1>
+    <p>Behavioural signals + academic history<br>→ per-subject grade predictions</p>
+  </div>
+  <div class="panel">
+    <div class="panel-label">01 · Academic Profile</div>
+    <div class="row2">
+      <div class="fg">
+        <label>Branch</label>
+        <select id="branch">
+          <option value="">— Select Branch —</option>
+          <option value="cse">CSE · Computer Science</option>
+          <option value="aide">AIDE · AI &amp; Data Engineering</option>
+          <option value="ece">ECE · Electronics &amp; Communication</option>
+          <option value="ee">EE · Electrical Engineering</option>
+          <option value="mech">MECH · Mechanical Engineering</option>
+          <option value="chem">CHEM · Chemical Engineering</option>
+          <option value="civil">CIVIL · Civil Engineering</option>
+          <option value="meta">META · Metallurgical Engineering</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Current Semester</label>
+        <select id="semester">
+          <option value="">— Select Semester —</option>
+          <option value="1">Semester 1</option>
+          <option value="2">Semester 2</option>
+          <option value="3">Semester 3</option>
+          <option value="4">Semester 4</option>
+          <option value="5">Semester 5</option>
+          <option value="6">Semester 6</option>
+          <option value="7">Semester 7</option>
+          <option value="8">Semester 8</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="p1Next()">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════
+     PAGE 2 — SGPA History
+════════════════════ -->
+<div class="page" id="pg2">
+  <div class="hero">
+    <div class="kicker">Academic History</div>
+    <h1>Your <em>SGPAs</em></h1>
+    <p>Enter results from your completed semesters</p>
+  </div>
+  <div class="panel">
+    <div class="panel-label">02 · SGPA History</div>
+    <div class="note">
+      Enter SGPA on a <strong>0 – 10 scale</strong>. Only completed semesters are shown —
+      your current semester is what we're predicting.
+    </div>
+    <div class="sgpa-grid" id="sgpaGrid"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goTo(1)">← Back</button>
+      <button class="btn btn-primary" onclick="p2Next()">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════
+     PAGE 3 — Behaviour
+════════════════════ -->
+<div class="page" id="pg3">
+  <div class="hero">
+    <div class="kicker">Behavioural Analysis</div>
+    <h1>Your <em>Profile</em></h1>
+    <p>These inputs apply globally across all subject predictions</p>
+  </div>
+  <div class="panel panel-wide">
+    <div class="panel-label">03 · Behavioural Parameters</div>
+    <div class="row2">
+      <div class="fg">
+        <label>JEE Percentile (0 – 100)</label>
+        <input type="number" id="jee" min="0" max="100" step="0.01" placeholder="e.g. 87.5"/>
+      </div>
+      <div class="fg">
+        <label>Non-Academic Screen Time (hrs/day)</label>
+        <input type="number" id="scr" min="0" max="24" step="0.1" placeholder="0 – 24"/>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="fg">
+        <label>Study Hours · Regular Days</label>
+        <input type="number" id="std" min="0" max="24" step="0.1" placeholder="0 – 24"/>
+      </div>
+      <div class="fg">
+        <label>Study Hours · Exam Period</label>
+        <input type="number" id="exam" min="0" max="24" step="0.1" placeholder="0 – 24"/>
+      </div>
+    </div>
+    <hr class="div"/>
+    <div class="row2">
+      <div class="mcq-block">
+        <label>Career Alignment</label>
+        <div class="pills">
+          <div class="pill" data-g="ca" data-v="1" onclick="selPill(this)">Very Poor</div>
+          <div class="pill" data-g="ca" data-v="2" onclick="selPill(this)">Poor</div>
+          <div class="pill sel" data-g="ca" data-v="4" onclick="selPill(this)">Good</div>
+          <div class="pill" data-g="ca" data-v="5" onclick="selPill(this)">Very Strong</div>
+        </div>
+      </div>
+      <div class="mcq-block">
+        <label>Extracurricular Involvement</label>
+        <div class="pills">
+          <div class="pill" data-g="ec" data-v="1" onclick="selPill(this)">Very Low</div>
+          <div class="pill sel" data-g="ec" data-v="2" onclick="selPill(this)">Low</div>
+          <div class="pill" data-g="ec" data-v="4" onclick="selPill(this)">High</div>
+          <div class="pill" data-g="ec" data-v="5" onclick="selPill(this)">Very High</div>
+        </div>
+      </div>
+    </div>
+    <div class="row3" style="margin-top:18px;">
+      <div class="mcq-block">
+        <label>Seating in Class</label>
+        <div class="pills">
+          <div class="pill" data-g="seat" data-v="1" onclick="selPill(this)">Front</div>
+          <div class="pill sel" data-g="seat" data-v="3" onclick="selPill(this)">Random</div>
+          <div class="pill" data-g="seat" data-v="5" onclick="selPill(this)">Back</div>
+        </div>
+      </div>
+      <div class="mcq-block">
+        <label>Class Participation</label>
+        <div class="pills">
+          <div class="pill" data-g="parti" data-v="1" onclick="selPill(this)">Very Low</div>
+          <div class="pill sel" data-g="parti" data-v="2" onclick="selPill(this)">Low</div>
+          <div class="pill" data-g="parti" data-v="4" onclick="selPill(this)">High</div>
+          <div class="pill" data-g="parti" data-v="5" onclick="selPill(this)">Very High</div>
+        </div>
+      </div>
+      <div class="mcq-block">
+        <label>Peer Academic Behaviour</label>
+        <div class="pills">
+          <div class="pill" data-g="peer" data-v="1" onclick="selPill(this)">Rare</div>
+          <div class="pill sel" data-g="peer" data-v="2" onclick="selPill(this)">Sometimes</div>
+          <div class="pill" data-g="peer" data-v="4" onclick="selPill(this)">Frequent</div>
+          <div class="pill" data-g="peer" data-v="5" onclick="selPill(this)">Regular</div>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goTo(2)">← Back</button>
+      <button class="btn btn-primary" onclick="p3Next()">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════
+     PAGE 4 — Subjects
+════════════════════ -->
+<div class="page" id="pg4">
+  <div class="hero" style="margin-bottom:20px">
+    <div class="kicker">Subject Analysis</div>
+    <h1>Your <em>Subjects</em></h1>
+    <p>Fill subject parameters · defaults are pre-selected if you skip</p>
+  </div>
+  <div class="subjects-wrap">
+    <div class="scroll-list" id="subjectList"></div>
+    <div class="btn-row" style="margin-top:18px; justify-content:center;">
+      <button class="btn btn-ghost" onclick="goTo(3)">← Back</button>
+      <button class="btn btn-predict" onclick="runPredict()">⚡ Predict My CGPA</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════
+     PAGE 5 — Results
+════════════════════ -->
+<div class="page" id="pg5">
+  <div class="results-wrap">
+
+    <!-- CGPA Hero Banner -->
+    <div class="cgpa-banner">
+      <div class="cgpa-big" id="cgpaVal">—</div>
+      <div class="cgpa-info">
+        <div class="label">Predicted Cumulative GPA</div>
+        <div class="tagline" id="cgpaTagline">Your academic forecast</div>
+        <div class="sub" id="cgpaSub">—</div>
+      </div>
+      <div class="model-badge">
+        <div class="mb-title">Sem SGPA</div>
+        <div class="mb-val" id="semSgpaVal">—</div>
+        <div class="mb-sub">current sem</div>
+      </div>
+    </div>
+
+    <!-- SGPA progression chips -->
+    <div class="sgpa-row" id="sgpaChips"></div>
+
+    <!-- Quick insight cards -->
+    <div class="insight-grid" id="insightGrid"></div>
+
+    <!-- Grade distribution mini chart -->
+    <div class="dist-row" id="distRow" style="display:none"></div>
+
+    <!-- Per-subject table -->
+    <div class="tbl-wrap">
+      <div class="tbl-header-row">
+        <div class="panel-label" style="margin-bottom:0">05 · Grade Predictions by Subject</div>
+        <span style="font-size:.6rem;color:var(--muted);letter-spacing:.08em">
+          within ±1 grade accuracy: <strong style="color:var(--amber)">87.9%</strong>
+        </span>
+      </div>
+      <table class="rtable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Subject</th>
+            <th class="credit-col">Credits</th>
+            <th>Grade</th>
+            <th>Mark</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="resTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="btn-row" style="justify-content:center; margin-top:24px; margin-bottom:40px;">
+      <button class="btn btn-ghost" onclick="goTo(4)">← Adjust Inputs</button>
+      <button class="btn btn-primary" onclick="restart()">↺ Start Over</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Subject lists ─────────────────────────────────────────────────
+const SUBJECTS = {
+  cse:{
+    1:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I"],
+    2:["Modern Physics","Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Mathematics II"],
+    3:["Technical Writing","Data Communications","Design and Analysis of Algorithms","Digital Circuits and Microprocessors","MATHEMATICS FOR AI","Object Oriented Analysis and Design","SOCIAL SCIENCES AND PROFESIONAL ETHICS"],
+    4:["BASICS OF MANAGEMENT","Computer Networks","Computer Organization and Architecture","Database Information Systems","Machine Learning","Theory of Computation"],
+    5:["Compiler Design","Cryptography","Emerging Technologies for CS","Operating System","Software Engineering (Minor)","Blockchain Technologies","Deep Learning","Operating System (Minor)","Data Structures (Minor)"],
+    6:["Artificial Intelligence (AI)","Computer and Network Security (CNS)","Digital Image Processing (DIP)","Parallel and Distributed Computing (PDC)","Malware Analysis","Wireless Networks (WN)"],
+    7:["Data Structures","Software Engineering (Minor)","Computer Vision","Decentralized Learning","Full Stack Development","Information Retrieval","Natural Language Processing","Topics in Operating System"],
+    8:["Internship","Project","Elective"]
+  },
+  mech:{
+    1:["Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Modern Physics","Mathematics II","Classical Physics","Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I","Applied Probability and Statistics","Casting Welding and Forming","Problem Solving using C","Discrete Mathematics"],
+    2:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics II","Engineering Mechanics","Engineering Thermodynamics"],
+    3:["Kinematics of Machines","Basics of Management","Fluid Mechanics","Materials Science and Engineering","Mechanical Measurements and Metrology","Solid Mechanics"],
+    4:["Operations Planning and Control","Applied machine learning","Mechatronics in Manufacturing","Dynamics of Machines","Heat Transfer","I C Engines","Science of Machining"],
+    5:["Introduction to Standardization","Industrial Engineering","Operations Research","Control System Engineering","CAD & CAM","Design of Machine Elements","Fluid and Turbo Machines"],
+    6:["Refrigeration and Air Conditioning","Product Design and Development","Supply Chain Management","Advanced Machining & Additive Manufacturing","Design of Mechanical Systems","Automobile Engineering","Industry 4.0","Mechanics of Composites","Metal Forming","Project Management"],
+    7:["Air Conditioning System Design","Artificial Intelligence for Robotic systems","Industry 4.0","Lean Six Sigma","Mechanics of Composites","Tool Engineering","Welding Engineering & Technology"],
+    8:["Internship","Project","Elective"]
+  },
+  aide:{
+    1:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I","PROBLEM SOLVING WITH C","Discrete Structure"],
+    2:["Modern Physics","Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Mathematics II","Data Structures","MATHEMATICS FOR AI"],
+    3:["Social Sciences and Professional Ethics","Operating System Concepts","Algorithm Design","Automata Theory","Digital Systems and Computer Architecture","Foundations of Data Science"],
+    4:["Artificial Neural Network","Data Communication and Networks","Database Management System","Introduction to Artificial Intelligence","Introduction to Compiler Design"],
+    5:["Big Data Analytics","Data Mining and Warehousing","Image Processing","Information Retrieval","Principles of Machine Learning"],
+    6:["Wireless and 5G Communication","Deep Learning","High Performance Computing","Information Security","Natural Language Processing"],
+    7:["Internship","Project","Elective"],
+    8:["Internship","Project","Elective"]
+  },
+  chem:{
+    1:["Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Modern Physics","Mathematics I","Classical Physics","Introduction to Chemical Engineering","Chemical Engineering Thermodynamics-I"],
+    2:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics II","Chemical Process Calculations","Process Instrumentation"],
+    3:["Computer Aided Numerical Methods","Chemical Engineering Thermodynamics-II","Conventional & Alternate Energy Resources","Fluid Mechanics","Mechanical Operations","Fundamentals of Materials Science and Engineering"],
+    4:["Heat Transfer Operations","Industrial Pollution Abatement","Mass Transfer-I"],
+    5:["AI and ML in Chemical Engineering","Chemical Reaction Engineering-II","Mass Transfer-II","Process Dynamics and Control","Process Safety and Hazards"],
+    6:["DL","Big Data","IoT"],
+    7:["Advanced Process Control","CFD in Chemical Engineering","Mechanical Design of Process Equipment","Nano-materials & Characterization","Operations Research","Optimization of Chemical Processes","Polymer Science and Technology","Process Integration","Solid & Hazard Waste Management","Petroleum, Petrochemicals & Natural Gas Engineering","Non-Conventional Energy Sources"],
+    8:["Internship","Project","Elective"]
+  },
+  meta:{
+    1:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I","Introduction to Engineering Materials","Fuels, Furnaces and Refractories"],
+    2:["Modern Physics","Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Mathematics II","Introduction to Physical Metallurgy","Mineral Processing"],
+    3:["Electrometallurgy & Corrosion","Foundry Technology","Introduction to Extractive Metallurgy","Mechanical Behaviour and Testing of Metals","Metallurgical Thermodynamics and Kinetics"],
+    4:["Computer Aided Design and Computer Aided Manufacturing (Program Linked EAS)","Basics of Transport Phenomena","Iron Making","Mechanical Working of Metals","NDT and Evaluation","Phase Transformations"],
+    5:["Introduction to Nanomaterials and Technology","Materials Characterization","Powder Metallurgy","Principles of Heat Treatment","Production of Sponge Iron and Ferroalloys","Design and selection of materials","High Temperature Corrosion"],
+    6:["Basics of Management","Composite Materials","Joining of Materials","Non-Ferrous Extractive Metallurgy","Steel Making","Light Metals and Alloys","Welding Metallurgy"],
+    7:["Fracture & Failure","Physical Metallurgy of Alloy Steels","Surface Engineering","Automotive and Aerospace Material","Metallurgy of Additive Manufacturing","Secondary Steel Making","Electronic and Magnetic Materials"],
+    8:["Internship","Project","Elective"]
+  },
+  civil:{
+    1:["Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Modern Physics","Mathematics I","Classical Physics","Surveying","Management Principles for Engineers"],
+    2:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics II","Engineering Geology","Mechanics of Solids"],
+    3:["Advanced Surveying","Building Technology","Introduction to Satellite Based Positioning","Construction Materials","Fluid Mechanics","Structural Analysis","Numerical Methods & Optimization"],
+    4:["Building Planning & Services","Design of RCC Structures","Environmental Engineering - I","Geotechnical Engineering - I","Hydraulic Engineering","Transportation Engineering - I"],
+    5:["Design of RCC Systems","Design of Steel Structures","Environmental Engineering-II","Geotechnical Engineering-II","Hydrology"],
+    6:["Transportation Engineering - II","Soft Skills and Personality Development","Construction Project Management","Estimation and Costing","Water Resources Engineering"],
+    7:["Numerical Methods","Design of Hydraulic Structures","Dynamics of Structures","Earth Dams","Finite Element Method","Landfill Engineering","Prestressed Concrete","Soil Dynamics","Solid Waste Management"],
+    8:["Internship","Project","Elective"]
+  },
+  ece:{
+    1:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I","Electronic Measurement & Instrumentation"],
+    2:["Modern Physics","Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Mathematics II","Electronics Devices and Circuits","Signals and Systems"],
+    3:["Analog Communication (M1)","Data Structures and Algorithms","Digital Logic Design (M2)","Electro-Magnetic Field Theory","Linear Integrated Circuits","Operating System Concepts"],
+    4:["Technical Documentation","Analog CMOS IC","Computer Architecture","Digital Communication Systems","Digital Signal Processing","Microwave Engineering","Control Systems Engineering"],
+    5:["VLSI Testing & Testability","Antenna & Wave Propagation","Digital CMOS IC","Embedded Systems","Microprocessors"],
+    6:["Management Principles for Engineers","Computer & Network Security","Optical Communication Systems","Satellite & Radar Engineering","Wireless and 5G Communication","Neural Networks & Fuzzy Logic"],
+    7:["Advanced Digital Communication Systems","Microwave Engineering","Advanced Semiconductor Devices","Advanced Optical Communication Systems","VLSI signal processing architectures","CAD Algorithms for Synthesis of VLSI System","Artificial Intelligence and Expert Systems"],
+    8:["Internship","Project","Elective"]
+  },
+  ee:{
+    1:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I","Power Generation Sources"],
+    2:["Modern Physics","Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Mathematics II","Network Theory","Measurements and Actuators"],
+    3:["Advanced Programming for Design","Analysis & Design of Digital Logic Circuits","Electrical Machines-I","Integrated Electronics","Network, Systems and Signals","Advanced Engineering Mathematics"],
+    4:["Control System Engineering","Electrical Machines-II","Microprocessor and Microcontroller","Power Electronics-I","Transmission and Distribution Systems"],
+    5:["Basics of Management","Principles of Communication Engineering","Modern Control Engineering","Power Electronics-II","Power System Switchgear and Protection"],
+    6:["Advanced Power Transmission","Digital Signal Processing and Applications","Electric Drives and Control","Industrial Machine Learning","Operation and Control of Power Systems"],
+    7:["Computer Aided Power System Analysis","Computer Architecture and Organization","Optimal Control Systems","Power System Restructuring, Deregulation and Economics"],
+    8:["Internship","Project","Elective"]
+  }
+};
+
+const SEM8  = new Set(["Internship","Project","Elective"]);
+const GRADES = ["AA","AB","BB","BC","CC","CD","DD","FP"];
+
+// Taglines for CGPA ranges
+const TAGLINES = [
+  [9.5, "Outstanding performance — top of the class!"],
+  [9.0, "Excellent standing — Dean's List territory."],
+  [8.5, "Strong academic record — very well done."],
+  [8.0, "Solid performance — above average."],
+  [7.0, "Good standing — steady progress."],
+  [6.0, "Average performance — room to improve."],
+  [0,   "Needs improvement — let's work on this."]
+];
+
+function getTagline(c) {
+  for(const [t, msg] of TAGLINES) if(c >= t) return msg;
+  return "Keep going!";
+}
+
+// ── State ─────────────────────────────────────────────────────────
+let S = { branch:'', sem:0, sgpas:[], beh:{}, subj:{} };
+let BPills = { ca:4, ec:2, seat:3, parti:2, peer:2 };
+
+// ── Navigation ────────────────────────────────────────────────────
+function goTo(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('pg'+n).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+  document.getElementById('progressFill').style.width = (n/5*100)+'%';
+  for(let i=1;i<=5;i++){
+    const el = document.getElementById('st'+i);
+    el.classList.remove('active','done');
+    if(i < n)  el.classList.add('done');
+    if(i === n) el.classList.add('active');
+  }
+}
+
+function toast(msg, dur=3400) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── Pill helper ───────────────────────────────────────────────────
+function selPill(el) {
+  const g = el.dataset.g;
+  document.querySelectorAll(`.pill[data-g="${g}"]`).forEach(p => p.classList.remove('sel'));
+  el.classList.add('sel');
+  BPills[g] = parseInt(el.dataset.v);
+}
+
+// ── Page 1 ────────────────────────────────────────────────────────
+function p1Next() {
+  const br  = document.getElementById('branch').value;
+  const sem = parseInt(document.getElementById('semester').value);
+  if(!br)  { toast('Please select a branch'); return; }
+  if(!sem) { toast('Please select a semester'); return; }
+  if(!SUBJECTS[br]?.[sem]) { toast('No subject data for this combination'); return; }
+  S.branch = br; S.sem = sem;
+
+  const grid = document.getElementById('sgpaGrid');
+  grid.innerHTML = '';
+  const prevSems = sem - 1;
+
+  if(prevSems === 0) {
+    grid.innerHTML = `<p style="color:var(--muted);font-size:.72rem;line-height:1.7;padding:4px 0">
+      First semester — no SGPA history needed. The model uses training-data priors.</p>`;
+  } else {
+    for(let s=1; s<=prevSems; s++) {
+      const w = document.createElement('div');
+      w.className = 'fg';
+      w.innerHTML = `<label>Sem ${s} SGPA</label>
+        <input type="number" id="sg${s}" min="0" max="10" step="0.01" placeholder="0.00"/>`;
+      grid.appendChild(w);
+    }
+  }
+  goTo(2);
+}
+
+// ── Page 2 ────────────────────────────────────────────────────────
+function p2Next() {
+  const arr = [];
+  const prevSems = S.sem - 1;
+  if(prevSems > 0) {
+    for(let s=1; s<=prevSems; s++) {
+      const v = parseFloat(document.getElementById('sg'+s)?.value);
+      if(isNaN(v)||v<0||v>10) { toast(`Valid SGPA (0–10) needed for Semester ${s}`); return; }
+      arr.push(v);
+    }
+  }
+  S.sgpas = arr;
+  goTo(3);
+}
+
+// ── Page 3 ────────────────────────────────────────────────────────
+function p3Next() {
+  const jee  = parseFloat(document.getElementById('jee').value);
+  const scr  = parseFloat(document.getElementById('scr').value);
+  const std  = parseFloat(document.getElementById('std').value);
+  const exam = parseFloat(document.getElementById('exam').value);
+  if(isNaN(jee)||jee<0||jee>100)   { toast('JEE Percentile must be 0–100'); return; }
+  if(isNaN(scr)||scr<0||scr>24)    { toast('Screen time must be 0–24 hrs'); return; }
+  if(isNaN(std)||std<0||std>24)    { toast('Study hours must be 0–24 hrs'); return; }
+  if(isNaN(exam)||exam<0||exam>24) { toast('Exam study hours must be 0–24 hrs'); return; }
+
+  S.beh = {
+    jee_percentile:   jee,
+    screen_time:      scr,
+    study_hours:      std,
+    exam_study_hours: exam,
+    career_alignment: BPills.ca,
+    extracurriculars: BPills.ec,
+    seating:          BPills.seat,
+    participation:    BPills.parti,
+    peer_behaviour:   BPills.peer
+  };
+  buildSubjects();
+  goTo(4);
+}
+
+// ── Build subject cards ───────────────────────────────────────────
+function buildSubjects() {
+  const list = document.getElementById('subjectList');
+  list.innerHTML = '';
+  S.subj = {};
+
+  const ATT_OPTS = [{v:4,l:"91–100%"},{v:3,l:"75–90%"},{v:2,l:"60–75%"},{v:1,l:"< 60%"}];
+  const INT_OPTS = [{v:1,l:"Very Low"},{v:2,l:"Low"},{v:4,l:"High"},{v:5,l:"Very High"}];
+  const TCH_OPTS = [{v:6,l:"Good + Friendly"},{v:4,l:"Poor + Friendly"},{v:3,l:"Good + Strict"},{v:1,l:"Poor + Strict"}];
+  const DIF_OPTS = [{v:1,l:"Very Easy"},{v:2,l:"Easy"},{v:4,l:"Hard"},{v:5,l:"Very Hard"}];
+
+  SUBJECTS[S.branch][S.sem].forEach((name, i) => {
+    const isSem8 = SEM8.has(name);
+    S.subj[name] = { filled:false, is_sem8:isSem8, grade_manual:'BB', attendance:3, interest:4, teacher:3, difficulty:2 };
+
+    const card = document.createElement('div');
+    card.className = 'scard open' + (isSem8 ? ' is-sem8' : '');
+    card.id = 'sc'+i;
+
+    let bodyHtml;
+    if(isSem8) {
+      bodyHtml = `
+        <div class="sem8-area">
+          <span>Expected Grade · Sem 8 Subject</span>
+          <div class="grade-pills">
+            ${GRADES.map(g=>`<div class="grade-pill${g==='BB'?' sel':''}"
+              onclick="setSem8Grade('${esc(name)}',${i},'${g}',this)">${g}</div>`).join('')}
+          </div>
+        </div>`;
+    } else {
+      bodyHtml = `
+        <div class="subj-mcq-grid">
+          <div class="mcq-block">
+            <label>Attendance</label>
+            <div class="pills">
+              ${ATT_OPTS.map(o=>`<div class="pill${o.v===3?' sel':''}" onclick="setSubjPill(${i},'attendance',${o.v},this)">${o.l}</div>`).join('')}
+            </div>
+          </div>
+          <div class="mcq-block">
+            <label>Interest Level</label>
+            <div class="pills">
+              ${INT_OPTS.map(o=>`<div class="pill${o.v===4?' sel':''}" onclick="setSubjPill(${i},'interest',${o.v},this)">${o.l}</div>`).join('')}
+            </div>
+          </div>
+          <div class="mcq-block">
+            <label>Teacher Quality</label>
+            <div class="pills">
+              ${TCH_OPTS.map(o=>`<div class="pill${o.v===3?' sel':''}" onclick="setSubjPill(${i},'teacher',${o.v},this)">${o.l}</div>`).join('')}
+            </div>
+          </div>
+          <div class="mcq-block">
+            <label>Perceived Difficulty</label>
+            <div class="pills">
+              ${DIF_OPTS.map(o=>`<div class="pill${o.v===2?' sel':''}" onclick="setSubjPill(${i},'difficulty',${o.v},this)">${o.l}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="skip-hint">↳ Collapse card to keep defaults — only fill what you know</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="scard-head">
+        <div class="scard-left">
+          <span class="scard-idx">${String(i+1).padStart(2,'0')}</span>
+          <span class="scard-name">${name}</span>
+        </div>
+        <div class="scard-right">
+          <span class="stag${isSem8?' t-sem8':''}" id="stag${i}">${isSem8?'SEM 8 · MANUAL':'OPTIONAL'}</span>
+        </div>
+      </div>
+      <div class="scard-body">${bodyHtml}</div>`;
+
+    list.appendChild(card);
+  });
+}
+
+function esc(n){ return n.replace(/'/g,"\\'"); }
+
+function setSubjPill(cardIdx, field, val, el) {
+  el.parentElement.querySelectorAll('.pill').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');
+  const name = SUBJECTS[S.branch][S.sem][cardIdx];
+  S.subj[name][field] = val;
+  S.subj[name].filled = true;
+  document.getElementById('stag'+cardIdx).textContent = 'FILLED ✓';
+  document.getElementById('stag'+cardIdx).className   = 'stag t-filled';
+  document.getElementById('sc'+cardIdx).classList.add('is-filled');
+}
+
+function setSem8Grade(name, cardIdx, grade, el) {
+  el.closest('.grade-pills').querySelectorAll('.grade-pill').forEach(p=>p.classList.remove('sel'));
+  el.classList.add('sel');
+  S.subj[name].grade_manual = grade;
+}
+
+// ── Predict ───────────────────────────────────────────────────────
+async function runPredict() {
+  const subjList = SUBJECTS[S.branch][S.sem].map(name => ({ name, ...S.subj[name] }));
+  document.getElementById('loader').classList.add('on');
+  try {
+    const res = await fetch('/api/predict', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        semester:       S.sem,
+        branch:         S.branch,
+        previous_sgpas: S.sgpas,
+        behavioral:     S.beh,
+        subjects:       subjList
+      })
+    });
+    const data = await res.json();
+    document.getElementById('loader').classList.remove('on');
+    if(!data.success) { toast('Error: '+data.error); console.error(data.trace); return; }
+    renderResults(data);
+    goTo(5);
+  } catch(e) {
+    document.getElementById('loader').classList.remove('on');
+    toast('Network error — is the Flask server running on :5000?');
+  }
+}
+
+// ── Render results page ───────────────────────────────────────────
+function renderResults(data) {
+  const cgpa = data.cgpa;
+  const curSgpa = data.current_sgpa;
+
+  // Banner
+  document.getElementById('cgpaVal').textContent    = cgpa.toFixed(2);
+  document.getElementById('semSgpaVal').textContent = curSgpa.toFixed(2);
+  document.getElementById('cgpaTagline').textContent = getTagline(cgpa);
+  document.getElementById('cgpaSub').textContent =
+    `Sem ${S.sem} · ${data.subjects.length} subjects · Branch: ${S.branch.toUpperCase()}`;
+
+  // SGPA chips
+  const chips = document.getElementById('sgpaChips');
+  chips.innerHTML = '';
+  data.all_sgpas.forEach((v,i) => {
+    const cur = i === data.all_sgpas.length - 1;
+    chips.innerHTML += `<div class="sgpa-chip${cur?' cur':''}">
+      <span class="cv">${v.toFixed(2)}</span>
+      <span class="cl">Sem ${i+1}${cur?' · pred':''}</span>
+    </div>`;
+  });
+
+  // Insight cards
+  const aaPlusCount  = data.subjects.filter(s=>['AA','AB'].includes(s.grade)).length;
+  const avgMark      = (data.subjects.reduce((a,b)=>a+b.grade_mark,0)/data.subjects.length).toFixed(2);
+  const personalised = data.subjects.filter(s=>s.source==='model').length;
+  const ig = document.getElementById('insightGrid');
+  ig.innerHTML = `
+    <div class="icard hi"><div class="ic-val">${aaPlusCount}</div><div class="ic-label">AA / AB projected</div></div>
+    <div class="icard"><div class="ic-val">${avgMark}</div><div class="ic-label">Avg grade mark</div></div>
+    <div class="icard"><div class="ic-val">${personalised}</div><div class="ic-label">Personalised predictions</div></div>`;
+
+  // Distribution bar chart
+  const gradeOrder = ['AA','AB','BB','BC','CC','CD','DD','FP'];
+  const counts = {};
+  gradeOrder.forEach(g => counts[g] = 0);
+  data.subjects.forEach(s => { if(counts[s.grade]!==undefined) counts[s.grade]++; });
+  const maxCount = Math.max(...Object.values(counts), 1);
+  const distRow = document.getElementById('distRow');
+  const gradeColors = {AA:'#1a7a50',AB:'#2d6a4f',BB:'#1a5c8a',BC:'#5a3e8a',CC:'#8a6a10',CD:'#c8600a',DD:'#8a2020',FP:'#6b0000'};
+  distRow.style.display = 'flex';
+  distRow.innerHTML = gradeOrder.map(g => `
+    <div class="dist-col">
+      <div class="dist-count">${counts[g]||''}</div>
+      <div class="dist-bar" style="height:${Math.max(4,(counts[g]/maxCount)*80)}px;background:${gradeColors[g]};opacity:${counts[g]?0.85:0.15}"></div>
+      <div class="dist-label">${g}</div>
+    </div>`).join('');
+
+  // Table
+  const tb = document.getElementById('resTbody');
+  tb.innerHTML = '';
+  data.subjects.forEach((s,i) => {
+    const gc  = 'g'+(GRADES.includes(s.grade)?s.grade:'NA');
+    const src = s.source==='model'  ? '<span class="src src-model">personalised</span>'
+               :s.source==='manual' ? '<span class="src src-manual">manual</span>'
+               :                      '<span class="src src-default">default</span>';
+    tb.innerHTML += `<tr>
+      <td style="color:var(--muted);font-size:.65rem">${String(i+1).padStart(2,'0')}</td>
+      <td style="font-weight:500">${s.name}</td>
+      <td class="credit-col">${s.credits}</td>
+      <td><span class="gpill ${gc}">${s.grade}</span></td>
+      <td class="mark-col">${s.grade_mark}</td>
+      <td>${src}</td>
+    </tr>`;
+  });
+}
+
+function restart() {
+  S = {branch:'', sem:0, sgpas:[], beh:{}, subj:{}};
+  BPills = {ca:4, ec:2, seat:3, parti:2, peer:2};
+  document.getElementById('branch').value   = '';
+  document.getElementById('semester').value = '';
+  goTo(1);
+}
+</script>
+</body>
+</html>

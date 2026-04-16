@@ -1,0 +1,90 @@
+{
+  "feature_cols": [
+    "JEE Percentile",
+    "Daily Non-Academic Screen Time (Hours)",
+    "Daily Study Hours (Outside Classes)",
+    "Daily Study Hours During Exam Period",
+    "seat_enc",
+    "parti_enc",
+    "peer_enc",
+    "att_enc",
+    "intr_enc",
+    "tch_enc",
+    "relative diff",
+    "relative allignment",
+    "relative ec",
+    "predicted_sgpa",
+    "interest_x_alignment"
+  ],
+  "predicted_sgpa_mean": 7.500222910198143,
+  "ensemble_weights": {
+    "rf": 1,
+    "gb": 5,
+    "et": 1,
+    "ridge": 5
+  },
+  "grade_range": [
+    6,
+    10
+  ],
+  "within_1_cv": 0.9144,
+  "mae_cv": 0.7355,
+  "smote_applied": true,
+  "smote_target": 72,
+  "original_samples": 323,
+  "augmented_samples": 397,
+  "per_class_accuracy_aug": {
+    "6": {
+      "count": 72,
+      "exact": 0.167,
+      "within1": 0.875
+    },
+    "7": {
+      "count": 72,
+      "exact": 0.556,
+      "within1": 0.903
+    },
+    "8": {
+      "count": 90,
+      "exact": 0.444,
+      "within1": 0.978
+    },
+    "9": {
+      "count": 91,
+      "exact": 0.505,
+      "within1": 0.923
+    },
+    "10": {
+      "count": 72,
+      "exact": 0.208,
+      "within1": 0.875
+    }
+  },
+  "per_class_accuracy_orig": {
+    "6": {
+      "count": 28,
+      "exact": 0.036,
+      "within1": 0.393
+    },
+    "7": {
+      "count": 48,
+      "exact": 0.229,
+      "within1": 0.812
+    },
+    "8": {
+      "count": 90,
+      "exact": 0.478,
+      "within1": 0.989
+    },
+    "9": {
+      "count": 91,
+      "exact": 0.484,
+      "within1": 0.934
+    },
+    "10": {
+      "count": 66,
+      "exact": 0.212,
+      "within1": 0.864
+    }
+  }
+}
