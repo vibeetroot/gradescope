@@ -24,11 +24,11 @@
     "ridge": 5
   },
   "grade_range": [
-    6,
+    5,
     10
   ],
   "within_1_cv": 0.9144,
-  "mae_cv": 0.7355,
+  "mae_cv": 0.7483,
   "smote_applied": true,
   "smote_target": 72,
   "original_samples": 323,
@@ -36,28 +36,28 @@
   "per_class_accuracy_aug": {
     "6": {
       "count": 72,
-      "exact": 0.167,
-      "within1": 0.875
+      "exact": 0.208,
+      "within1": 0.903
     },
     "7": {
       "count": 72,
-      "exact": 0.556,
+      "exact": 0.542,
       "within1": 0.903
     },
     "8": {
       "count": 90,
-      "exact": 0.444,
+      "exact": 0.411,
       "within1": 0.978
     },
     "9": {
       "count": 91,
-      "exact": 0.505,
+      "exact": 0.538,
       "within1": 0.923
     },
     "10": {
       "count": 72,
-      "exact": 0.208,
-      "within1": 0.875
+      "exact": 0.181,
+      "within1": 0.847
     }
   },
   "per_class_accuracy_orig": {
@@ -68,7 +68,7 @@
     },
     "7": {
       "count": 48,
-      "exact": 0.229,
+      "exact": 0.208,
       "within1": 0.812
     },
     "8": {
@@ -78,8 +78,8 @@
     },
     "9": {
       "count": 91,
-      "exact": 0.484,
-      "within1": 0.934
+      "exact": 0.495,
+      "within1": 0.945
     },
     "10": {
       "count": 66,

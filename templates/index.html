@@ -428,9 +428,9 @@
 ════════════════════ -->
 <div class="page active" id="pg1">
   <div class="hero">
-    <div class="kicker">ML · RF + GB + ET + Ridge Ensemble</div>
+    <div class="kicker">ML · RF + GB + ET · Ridge Ensemble</div>
     <h1>Grade<em>Scope</em></h1>
-    <p>Behavioural signals + academic history<br>→ per-subject grade predictions</p>
+    <p>Behavioural signals + academic history<br>→ SGPA predictions</p>
   </div>
   <div class="panel">
     <div class="panel-label">01 · Academic Profile</div>
@@ -631,9 +631,9 @@
     <!-- Per-subject table -->
     <div class="tbl-wrap">
       <div class="tbl-header-row">
-        <div class="panel-label" style="margin-bottom:0">05 · Grade Predictions by Subject</div>
+        <div class="panel-label" style="margin-bottom:0"> Grade Predictions by Subject</div>
         <span style="font-size:.6rem;color:var(--muted);letter-spacing:.08em">
-          within ±1 grade accuracy: <strong style="color:var(--amber)">87.9%</strong>
+          within ±1 grade accuracy: <strong style="color:var(--amber)">91.4%</strong>
         </span>
       </div>
       <table class="rtable">
@@ -920,7 +920,7 @@ function buildSubjects() {
             </div>
           </div>
         </div>
-        <div class="skip-hint">↳ Collapse card to keep defaults — only fill what you know</div>`;
+       `;
     }
 
     card.innerHTML = `
@@ -1013,10 +1013,6 @@ function renderResults(data) {
   const avgMark      = (data.subjects.reduce((a,b)=>a+b.grade_mark,0)/data.subjects.length).toFixed(2);
   const personalised = data.subjects.filter(s=>s.source==='model').length;
   const ig = document.getElementById('insightGrid');
-  ig.innerHTML = `
-    <div class="icard hi"><div class="ic-val">${aaPlusCount}</div><div class="ic-label">AA / AB projected</div></div>
-    <div class="icard"><div class="ic-val">${avgMark}</div><div class="ic-label">Avg grade mark</div></div>
-    <div class="icard"><div class="ic-val">${personalised}</div><div class="ic-label">Personalised predictions</div></div>`;
 
   // Distribution bar chart
   const gradeOrder = ['AA','AB','BB','BC','CC','CD','DD','FP'];
@@ -1047,7 +1043,6 @@ function renderResults(data) {
       <td style="font-weight:500">${s.name}</td>
       <td class="credit-col">${s.credits}</td>
       <td><span class="gpill ${gc}">${s.grade}</span></td>
-      <td class="mark-col">${s.grade_mark}</td>
       <td>${src}</td>
     </tr>`;
   });

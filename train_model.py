@@ -192,12 +192,12 @@ def smote_regression(X, y, target_count=None, k=5, random_state=42):
 
 def within1(preds, targets):
     """Fraction of predictions within ±1 grade point of true value."""
-    return np.mean(np.abs(np.clip(np.round(preds), 6, 10) - targets) <= 1)
+    return np.mean(np.abs(np.clip(np.round(preds), 5, 10) - targets) <= 1)
 
 
 def per_class_accuracy(preds, targets):
     """Show exact-match accuracy per grade class to expose bias."""
-    preds_r = np.clip(np.round(preds), 6, 10)
+    preds_r = np.clip(np.round(preds), 5, 10)
     results = {}
     for cls in sorted(np.unique(targets)):
         mask = (targets == cls)
@@ -273,7 +273,7 @@ ENSEMBLE_WEIGHTS = {'rf': 1, 'gb': 5, 'et': 1, 'ridge': 5}
 
 def main():
     print('═' * 65)
-    print('  GradeScope — Model Training v2  (SMOTE + Full Code)')
+    print('  GradeScope — Model Training v1  (SMOTE + Full Code)')
     print('═' * 65)
 
     # ── 1. Load & encode ─────────────────────────────────────────────
@@ -327,13 +327,13 @@ def main():
     print(f'\n  ── Ensemble ─────────────────────────────────────────────')
     print(f'  MAE       : {mean_absolute_error(y_aug, blend):.4f}')
     print(f'  Within ±1 : {within1(blend, y_aug)*100:.1f}%')
-    print(f'  Exact acc : {np.mean(np.clip(np.round(blend), 6, 10) == np.round(y_aug))*100:.1f}%')
+    print(f'  Exact acc : {np.mean(np.clip(np.round(blend), 5, 10) == np.round(y_aug))*100:.1f}%')
 
     print('\n  Per-class accuracy (on augmented data, shows bias fix):')
     print(f'  {"Grade":>6}  {"Count":>6}  {"Exact":>6}  {"Within±1":>8}')
     pca = per_class_accuracy(blend, np.round(y_aug))
     for grade, stats in pca.items():
-        grade_name = {6:'CD', 7:'BC', 8:'BB', 9:'AB', 10:'AA'}.get(grade, '??')
+        grade_name = {5:'CD', 6:'CC', 7:'BC', 8:'BB', 9:'AB', 10:'AA'}.get(grade, '??')
         print(f'  {grade_name:>6}  {stats["count"]:>6}  '
               f'{stats["exact"]*100:5.1f}%  {stats["within1"]*100:7.1f}%')
 
@@ -344,7 +344,7 @@ def main():
                      for n, (m, ns) in models_dict.items()) / W_total
     pca_orig = per_class_accuracy(blend_orig, y)
     for grade, stats in pca_orig.items():
-        grade_name = {6:'CD', 7:'BC', 8:'BB', 9:'AB', 10:'AA'}.get(grade, '??')
+        grade_name = {5:'CD', 6:'CD', 7:'BC', 8:'BB', 9:'AB', 10:'AA'}.get(grade, '??')
         print(f'  {grade_name:>6}  {stats["count"]:>6}  '
               f'{stats["exact"]*100:5.1f}%  {stats["within1"]*100:7.1f}%')
 
@@ -368,7 +368,7 @@ def main():
         importances[feat_name] = imp
 
     print('\n  Top features by average importance:')
-    for feat, imp in sorted(importances.items(), key=lambda x: -x[1])[:8]:
+    for feat, imp in sorted(importances.items(), key=lambda x: -x[1])[:15]:
         bar = '█' * int(imp * 200)
         print(f'    {feat:<45} {imp:.4f}  {bar}')
 
@@ -390,7 +390,7 @@ def main():
         "feature_cols":          FEATURE_COLS,
         "predicted_sgpa_mean":   float(df['predicted_sgpa'].mean()),
         "ensemble_weights":      ENSEMBLE_WEIGHTS,
-        "grade_range":           [6, 10],
+        "grade_range":           [5, 10],
         "within_1_cv":           round(within1(blend, y_aug), 4),
         "mae_cv":                round(float(mean_absolute_error(y_aug, blend)), 4),
         "smote_applied":         True,
