@@ -403,6 +403,7 @@ def ml_predict(fv):
     if intr_enc <= 2 and alignment < 0:
         pred -= 0.3
 
+
     return float(np.clip(pred, 6.0, 10.0))
 
 
@@ -502,7 +503,6 @@ def predict():
             "success":      True,
             "subjects":     results,
             "current_sgpa": round(cur_sgpa, 4),
-            "all_sgpas":    [round(s, 4) for s in all_sgpas],
             "cgpa":         round(cur_cgpa, 4)
         })
 
@@ -518,5 +518,5 @@ if __name__ == '__main__':
     import os
 
     if __name__ == "__main__":
-       port = int(os.environ.get("PORT", 10000))
+       port = int(os.environ.get("PORT", 5000))
        app.run(host="0.0.0.0", port=port)

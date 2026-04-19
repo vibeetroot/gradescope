@@ -297,18 +297,7 @@
     .model-badge .mb-title { font-size: .55rem; letter-spacing: .18em; color: #8c7b6b; text-transform: uppercase; margin-bottom: 6px; }
     .model-badge .mb-val { font-family: 'Fraunces', serif; font-size: 1.8rem; color: var(--amber); font-weight: 700; }
     .model-badge .mb-sub { font-size: .55rem; color: #6b5f52; margin-top: 2px; }
-
-    /* SGPA chips row */
-    .sgpa-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
-    .sgpa-chip {
-      background: var(--surf); border: 1px solid var(--border);
-      padding: 10px 16px; text-align: center; min-width: 82px;
-      box-shadow: 2px 2px 0 var(--border);
-    }
-    .sgpa-chip .cv { display: block; font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 700; color: var(--ink2); }
-    .sgpa-chip .cl { font-size: .55rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
-    .sgpa-chip.cur { border-color: var(--amber); box-shadow: 2px 2px 0 var(--amber); }
-    .sgpa-chip.cur .cv { color: var(--amber); }
+    
 
     /* Grade distribution mini bar chart */
     .dist-row {
@@ -428,7 +417,7 @@
 ════════════════════ -->
 <div class="page active" id="pg1">
   <div class="hero">
-    <div class="kicker">ML · RF + GB + ET · Ridge Ensemble</div>
+    <div class="kicker">ML · RF + GB + ET · Ridge · Ensemble</div>
     <h1>Grade<em>Scope</em></h1>
     <p>Behavioural signals + academic history<br>→ SGPA predictions</p>
   </div>
@@ -618,10 +607,7 @@
         <div class="mb-sub">current sem</div>
       </div>
     </div>
-
-    <!-- SGPA progression chips -->
-    <div class="sgpa-row" id="sgpaChips"></div>
-
+    
     <!-- Quick insight cards -->
     <div class="insight-grid" id="insightGrid"></div>
 
@@ -672,10 +658,10 @@ const SUBJECTS = {
     8:["Internship","Project","Elective"]
   },
   mech:{
-    1:["Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Modern Physics","Mathematics II","Classical Physics","Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics I","Applied Probability and Statistics","Casting Welding and Forming","Problem Solving using C","Discrete Mathematics"],
+    1:["Engineering Drawing and Sketching","Basic Economics","English Communication Skills","Introduction to Mechanical Systems","Classical Physics", "Mathematics I","Applied Probability and Statistics","Casting Welding and Forming"],
     2:["Environmental Science","Programming with Python","Engineering Chemistry","Basics of Electronics Engineering","Basics of Electrical Engineering","Mathematics II","Engineering Mechanics","Engineering Thermodynamics"],
     3:["Kinematics of Machines","Basics of Management","Fluid Mechanics","Materials Science and Engineering","Mechanical Measurements and Metrology","Solid Mechanics"],
-    4:["Operations Planning and Control","Applied machine learning","Mechatronics in Manufacturing","Dynamics of Machines","Heat Transfer","I C Engines","Science of Machining"],
+    4:["Operations Planning and Control","Applied Machine Learning","Mechatronics in Manufacturing","Dynamics of Machines","Heat Transfer","I C Engines","Science of Machining"],
     5:["Introduction to Standardization","Industrial Engineering","Operations Research","Control System Engineering","CAD & CAM","Design of Machine Elements","Fluid and Turbo Machines"],
     6:["Refrigeration and Air Conditioning","Product Design and Development","Supply Chain Management","Advanced Machining & Additive Manufacturing","Design of Mechanical Systems","Automobile Engineering","Industry 4.0","Mechanics of Composites","Metal Forming","Project Management"],
     7:["Air Conditioning System Design","Artificial Intelligence for Robotic systems","Industry 4.0","Lean Six Sigma","Mechanics of Composites","Tool Engineering","Welding Engineering & Technology"],
@@ -996,17 +982,6 @@ function renderResults(data) {
   document.getElementById('cgpaTagline').textContent = getTagline(cgpa);
   document.getElementById('cgpaSub').textContent =
     `Sem ${S.sem} · ${data.subjects.length} subjects · Branch: ${S.branch.toUpperCase()}`;
-
-  // SGPA chips
-  const chips = document.getElementById('sgpaChips');
-  chips.innerHTML = '';
-  data.all_sgpas.forEach((v,i) => {
-    const cur = i === data.all_sgpas.length - 1;
-    chips.innerHTML += `<div class="sgpa-chip${cur?' cur':''}">
-      <span class="cv">${v.toFixed(2)}</span>
-      <span class="cl">Sem ${i+1}${cur?' · pred':''}</span>
-    </div>`;
-  });
 
   // Insight cards
   const aaPlusCount  = data.subjects.filter(s=>['AA','AB'].includes(s.grade)).length;
